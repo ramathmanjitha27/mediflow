@@ -46,6 +46,16 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # Test data is treated as PHI. Terse verbosity drops the DETAIL lines that
+      # would print row values into the public service-container log.
+      - name: Keep row values out of Postgres logs
+        env:
+          PGPASSWORD: mediflow
+        run: >-
+          psql -h localhost -U mediflow -d mediflow -v ON_ERROR_STOP=1
+          -c "ALTER SYSTEM SET log_error_verbosity = 'terse'"
+          -c "SELECT pg_reload_conf()"
+
       - name: Build and test
         run: ./mvnw -B verify
 
