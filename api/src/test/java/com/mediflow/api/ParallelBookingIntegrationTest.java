@@ -149,7 +149,8 @@ class ParallelBookingIntegrationTest {
     private List<EntityExchangeResult<String>> bookConcurrently(String... bodies) throws Exception {
         CountDownLatch go = new CountDownLatch(1);
         List<Future<EntityExchangeResult<String>>> futures = new ArrayList<>();
-        try (ExecutorService executor = Executors.newFixedThreadPool(bodies.length)) {
+        ExecutorService executor = Executors.newFixedThreadPool(bodies.length);
+        try {
             for (String body : bodies) {
                 futures.add(executor.submit(() -> {
                     go.await();
@@ -166,6 +167,9 @@ class ParallelBookingIntegrationTest {
                 results.add(future.get(RESPONSE_TIMEOUT_SECONDS, TimeUnit.SECONDS));
             }
             return results;
+        } finally {
+            // Interrupts a stuck request instead of waiting for it, as close() would. No-op on success.
+            executor.shutdownNow();
         }
     }
 

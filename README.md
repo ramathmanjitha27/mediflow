@@ -39,8 +39,12 @@ export DOCKER_HOST="unix://${HOME}/.colima/default/docker.sock"
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 ```
 
-For runs from an IDE, which does not read `~/.zshrc`, put
-`docker.host=unix:///Users/<you>/.colima/default/docker.sock` in `~/.testcontainers.properties`.
+An IDE does not read `~/.zshrc`. Put `docker.host=unix:///Users/<you>/.colima/default/docker.sock`
+in `~/.testcontainers.properties`, and set `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock`
+as an environment variable in the IDE's JUnit run configuration template (IntelliJ: Run > Edit
+Configurations > Edit configuration templates > JUnit). Testcontainers reads that setting only from
+the environment, not from the properties file. Starting the IDE from a terminal (`idea .`) also
+picks up both variables from `~/.zshrc`.
 
 ### 2. Start PostgreSQL for the API
 
