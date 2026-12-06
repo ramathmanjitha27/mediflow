@@ -93,6 +93,13 @@ class GlobalExceptionHandlerTest {
                             + "\"appointment_doctor_id_fkey\"", "23503"));
         }
 
+        @GetMapping("/deadlock")
+        void deadlock() {
+            throw new org.springframework.dao.CannotAcquireLockException("could not execute statement",
+                    new java.sql.SQLException("ERROR: deadlock detected\n  Detail: Process 1 waits for ShareLock on "
+                            + "transaction 2; blocked by process 3. Key (doctor_id)=(42)", "40P01"));
+        }
+
         @GetMapping("/unprocessable")
         void unprocessable() {
             throw new UnprocessableEntityException("Doctor with id 3 is not active");
@@ -276,6 +283,17 @@ class GlobalExceptionHandlerTest {
         mvc.perform(get("/fk-insert"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("The patient or doctor for this appointment no longer exists"));
+    }
+
+    @Test
+    void deadlockReturns409AskingForARetryAndLogsOnlyTheSqlState(CapturedOutput output) throws Exception {
+        mvc.perform(get("/deadlock"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value(ConstraintMessages.CONCURRENT_CHANGE));
+
+        assertThat(output).contains("Concurrency failure: sqlState=40P01");
+        assertThat(output).doesNotContain("Key (").doesNotContain("deadlock detected");
     }
 
     @Test

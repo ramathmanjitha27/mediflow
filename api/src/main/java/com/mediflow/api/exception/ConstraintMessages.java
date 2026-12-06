@@ -12,6 +12,7 @@ public final class ConstraintMessages {
     public static final String DOCTOR_OVERLAP = "The doctor already has a booked appointment that overlaps this time";
     public static final String PATIENT_OVERLAP = "The patient already has a booked appointment that overlaps this time";
     public static final String DEFAULT = "The request conflicts with existing data";
+    public static final String CONCURRENT_CHANGE = "The request conflicted with a concurrent request; retry it";
 
     private static final Map<String, String> BY_CONSTRAINT = Map.of(
             "appointment_doctor_no_overlap", DOCTOR_OVERLAP,

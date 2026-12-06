@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -128,6 +129,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String constraint = constraintName(ex, summary);
         log.warn("Data integrity violation: constraint={} sqlState={}", constraint, sqlState);
         return problem(HttpStatus.CONFLICT, "Conflict", ConstraintMessages.forViolation(constraint, summary));
+    }
+
+    /**
+     * The database aborted the transaction because of a concurrent one: a deadlock (40P01), for
+     * example when two bookings insert into the same exclusion constraint at once, a serialization
+     * failure (40001) or a lock timeout. Retrying is safe and gets a specific answer.
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    ProblemDetail handleConcurrencyFailure(ConcurrencyFailureException ex) {
+        Throwable root = ex.getMostSpecificCause();
+        String sqlState = root instanceof SQLException sql ? sql.getSQLState() : null;
+        log.warn("Concurrency failure: sqlState={}", sqlState);
+        return problem(HttpStatus.CONFLICT, "Conflict", ConstraintMessages.CONCURRENT_CHANGE);
     }
 
     /** Last resort: log the details, but never leak them to the client. */
