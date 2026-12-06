@@ -28,7 +28,7 @@ cd api
 ./mvnw test
 ```
 
-The integration tests start their own PostgreSQL 17 container with
+The integration tests start their own PostgreSQL 17 container (`postgres:17.12`) with
 [Testcontainers](https://testcontainers.com), shared by all tests, so Docker must be running.
 Most tests roll back their changes; the concurrency tests clean up after themselves.
 
@@ -113,7 +113,8 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem JSON:
 ```
 
 An unknown code, in the body or a query parameter, names the field and lists the accepted codes.
-Codes are case-sensitive, and the rejected value is never echoed back or logged.
+Codes are case-sensitive. The rejected value is never echoed back, and is not logged at the
+default log levels.
 
 ```json
 {

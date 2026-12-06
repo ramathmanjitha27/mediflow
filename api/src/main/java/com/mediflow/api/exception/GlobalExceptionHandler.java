@@ -94,7 +94,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Class<?> type = ex.getRequiredType();
-        String fallback = type == null ? "has an invalid value" : "must be a valid " + type.getSimpleName();
+        String fallback = expectedFormat(type);
         String field = ex.getPropertyName() == null ? "" : ex.getPropertyName();
         FieldViolation violation = invalidValue(field, type, fallback);
         return handleExceptionInternal(ex, validationProblem(violation), headers, HttpStatus.BAD_REQUEST, request);
@@ -135,6 +135,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * The database aborted the transaction because of a concurrent one: a deadlock (40P01), for
      * example when two bookings insert into the same exclusion constraint at once, a serialization
      * failure (40001) or a lock timeout. Retrying is safe and gets a specific answer.
+     *
+     * <p>This also catches optimistic locking failures. No entity has {@code @Version} yet; when one
+     * does, that case needs its own answer, because the client must re-read before retrying.
      */
     @ExceptionHandler(ConcurrencyFailureException.class)
     ProblemDetail handleConcurrencyFailure(ConcurrencyFailureException ex) {
@@ -159,6 +162,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             return new FieldViolation(field, fallbackMessage);
         }
         return new FieldViolation(field, "must be one of " + String.join(", ", codes), codes);
+    }
+
+    /** Describes the expected format in client terms, never as a Java type name. */
+    private static String expectedFormat(Class<?> type) {
+        if (type == Long.class || type == long.class || type == Integer.class || type == int.class) {
+            return "must be a whole number";
+        }
+        if (type == java.time.Instant.class) {
+            return "must be an ISO-8601 date-time with an offset";
+        }
+        if (type == java.time.LocalDate.class) {
+            return "must be a date (YYYY-MM-DD)";
+        }
+        return "has an invalid value";
     }
 
     private static List<String> allowedValuesOrNull(Class<?> type) {

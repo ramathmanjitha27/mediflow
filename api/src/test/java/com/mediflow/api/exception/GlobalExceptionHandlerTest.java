@@ -225,7 +225,7 @@ class GlobalExceptionHandlerTest {
         mvc.perform(get("/filter").param("id", SENTINEL))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("id"))
-                .andExpect(jsonPath("$.errors[0].message").value("must be a valid Long"))
+                .andExpect(jsonPath("$.errors[0].message").value("must be a whole number"))
                 .andExpect(jsonPath("$.errors[0].allowedValues").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(SENTINEL))));
     }

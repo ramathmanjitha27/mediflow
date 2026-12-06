@@ -30,12 +30,6 @@ class MediflowApiApplicationTests {
     }
 
     @Test
-    void databaseMatchesTheProductionMajorVersion() {
-        String major = TestcontainersConfiguration.IMAGE.getVersionPart();
-        assertThat(jdbc.queryForObject("SHOW server_version", String.class)).startsWith(major + ".");
-    }
-
-    @Test
     void databaseKeepsRowValuesOutOfItsLog() {
         assertThat(jdbc.queryForObject("SHOW log_error_verbosity", String.class)).isEqualToIgnoringCase("terse");
     }

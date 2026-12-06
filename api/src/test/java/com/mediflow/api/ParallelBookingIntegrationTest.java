@@ -17,6 +17,7 @@ import com.mediflow.api.repository.DoctorRepository;
 import com.mediflow.api.repository.PatientRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,10 +32,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -57,10 +61,13 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class ParallelBookingIntegrationTest {
 
     private static final AtomicInteger SEQ = new AtomicInteger();
-    private static final long TIMEOUT_SECONDS = 30;
+    private static final long BARRIER_TIMEOUT_SECONDS = 15;
+    /** Longer than the barrier, so a request stuck there fails with its own response, not a bare timeout. */
+    private static final long RESPONSE_TIMEOUT_SECONDS = 2 * BARRIER_TIMEOUT_SECONDS;
 
     @Autowired
     RestTestClient client;
@@ -95,7 +102,7 @@ class ParallelBookingIntegrationTest {
         CyclicBarrier bothPassedTheChecks = new CyclicBarrier(2);
         willAnswer(invocation -> {
             Object result = realQuery.answer(invocation);
-            bothPassedTheChecks.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            bothPassedTheChecks.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             return result;
         }).given(appointmentRepository).existsPatientOverlap(any(), any(), any(), any());
     }
@@ -107,6 +114,15 @@ class ParallelBookingIntegrationTest {
         jdbc.update("DELETE FROM appointment WHERE patient_id = ANY(?) OR doctor_id = ANY(?)", p, d);
         jdbc.update("DELETE FROM patient WHERE id = ANY(?)", (Object) p);
         jdbc.update("DELETE FROM doctor WHERE id = ANY(?)", (Object) d);
+    }
+
+    /**
+     * Both tests really hit the exclusion constraint (and sometimes a deadlock), which Hibernate logs.
+     * logServerErrorDetail=false must keep the constraint's key values (patient ids, times) out.
+     */
+    @AfterEach
+    void noRowValuesInTheLog(CapturedOutput output) {
+        assertThat(output).doesNotContain("Key (").doesNotContain("Detail:");
     }
 
     @Test
@@ -147,7 +163,7 @@ class ParallelBookingIntegrationTest {
             go.countDown();
             List<EntityExchangeResult<String>> results = new ArrayList<>();
             for (Future<EntityExchangeResult<String>> future : futures) {
-                results.add(future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+                results.add(future.get(RESPONSE_TIMEOUT_SECONDS, TimeUnit.SECONDS));
             }
             return results;
         }
@@ -174,7 +190,7 @@ class ParallelBookingIntegrationTest {
     private List<Long> bookedIds(String column, long id) {
         return jdbc.queryForList(
                 "SELECT id FROM appointment WHERE " + column + " = ? AND start_time = ? AND status = 'booked'",
-                Long.class, id, java.sql.Timestamp.from(start));
+                Long.class, id, start.atOffset(ZoneOffset.UTC));
     }
 
     private String body(long patientId, long doctorId) {

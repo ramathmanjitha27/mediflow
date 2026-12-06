@@ -195,7 +195,7 @@ class AppointmentControllerTest {
         mvc.perform(get("/api/appointments").param("doctorId", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("doctorId"))
-                .andExpect(jsonPath("$.errors[0].message").value("must be a valid Long"));
+                .andExpect(jsonPath("$.errors[0].message").value("must be a whole number"));
 
         verifyNoInteractions(appointmentService);
     }
