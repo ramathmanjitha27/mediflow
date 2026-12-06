@@ -2,10 +2,9 @@ package com.mediflow.api.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import java.util.Arrays;
 
 /** FHIR AdministrativeGender. Serialized as its lowercase FHIR code in JSON and the database. */
-public enum Gender {
+public enum Gender implements CodedEnum {
     MALE("male"),
     FEMALE("female"),
     OTHER("other"),
@@ -18,15 +17,13 @@ public enum Gender {
     }
 
     @JsonValue
+    @Override
     public String getCode() {
         return code;
     }
 
     @JsonCreator
     public static Gender fromCode(String code) {
-        return Arrays.stream(values())
-                .filter(g -> g.code.equals(code))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown gender code: " + code));
+        return CodedEnum.fromCode(Gender.class, code);
     }
 }

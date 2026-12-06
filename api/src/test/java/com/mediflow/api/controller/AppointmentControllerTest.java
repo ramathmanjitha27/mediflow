@@ -170,8 +170,32 @@ class AppointmentControllerTest {
     }
 
     @Test
-    void listWithUnknownStatusReturns400() throws Exception {
-        mvc.perform(get("/api/appointments").param("status", "BOGUS")).andExpect(status().isBadRequest());
+    void listWithUnknownStatusReturns400NamingTheAllowedCodes() throws Exception {
+        for (String value : new String[] {"BOGUS", "Booked", "noshow"}) {
+            mvc.perform(get("/api/appointments").param("status", value))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].field").value("status"))
+                    .andExpect(jsonPath("$.errors[0].allowedValues[*]").value(
+                            org.hamcrest.Matchers.contains("booked", "cancelled", "fulfilled")))
+                    .andExpect(jsonPath("$.detail").value("One or more fields are invalid"));
+        }
+
+        verifyNoInteractions(appointmentService);
+    }
+
+    @Test
+    void listWithEmptyStatusMeansNoStatusFilter() throws Exception {
+        given(appointmentService.search(null, null, null)).willReturn(List.of(BOOKED));
+
+        mvc.perform(get("/api/appointments").param("status", "")).andExpect(status().isOk());
+    }
+
+    @Test
+    void listWithNonNumericIdReturns400NamingTheParameter() throws Exception {
+        mvc.perform(get("/api/appointments").param("doctorId", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("doctorId"))
+                .andExpect(jsonPath("$.errors[0].message").value("must be a whole number"));
 
         verifyNoInteractions(appointmentService);
     }

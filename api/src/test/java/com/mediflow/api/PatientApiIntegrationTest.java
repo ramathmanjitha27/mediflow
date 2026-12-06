@@ -11,16 +11,18 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Full stack against the local Postgres: controller, service, JPA mapping and DB constraints.
+ * Full stack against the Testcontainers Postgres: controller, service, JPA mapping and DB constraints.
  * Each test runs in a transaction that is rolled back, so no data is left behind.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 @Transactional
 class PatientApiIntegrationTest {
@@ -40,6 +42,17 @@ class PatientApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(json, "$.id")).longValue();
+    }
+
+    @Test
+    void unknownGenderIsRejectedAndNothingIsStored() throws Exception {
+        String json = body("Una", "unknown.gender.it@example.com").replace("\"female\"", "\"woman\"");
+        mvc.perform(post("/api/patients").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("gender"));
+
+        mvc.perform(get("/api/patients"))
+                .andExpect(jsonPath("$[?(@.email == 'unknown.gender.it@example.com')]").isEmpty());
     }
 
     @Test
