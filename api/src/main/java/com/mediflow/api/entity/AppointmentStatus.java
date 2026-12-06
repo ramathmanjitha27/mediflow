@@ -2,13 +2,12 @@ package com.mediflow.api.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import java.util.Arrays;
 
 /**
  * Subset of FHIR AppointmentStatus. Serialized as its lowercase FHIR code in JSON, query
  * parameters and the database. {@code booked} is the only non-terminal state.
  */
-public enum AppointmentStatus {
+public enum AppointmentStatus implements CodedEnum {
     BOOKED("booked"),
     CANCELLED("cancelled"),
     FULFILLED("fulfilled");
@@ -20,15 +19,13 @@ public enum AppointmentStatus {
     }
 
     @JsonValue
+    @Override
     public String getCode() {
         return code;
     }
 
     @JsonCreator
     public static AppointmentStatus fromCode(String code) {
-        return Arrays.stream(values())
-                .filter(s -> s.code.equals(code))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown appointment status: " + code));
+        return CodedEnum.fromCode(AppointmentStatus.class, code);
     }
 }
