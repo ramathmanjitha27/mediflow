@@ -45,6 +45,17 @@ class PatientApiIntegrationTest {
     }
 
     @Test
+    void unknownGenderIsRejectedAndNothingIsStored() throws Exception {
+        String json = body("Una", "unknown.gender.it@example.com").replace("\"female\"", "\"woman\"");
+        mvc.perform(post("/api/patients").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("gender"));
+
+        mvc.perform(get("/api/patients"))
+                .andExpect(jsonPath("$[?(@.email == 'unknown.gender.it@example.com')]").isEmpty());
+    }
+
+    @Test
     void crudRoundTrip() throws Exception {
         long id = create("Ada", "ada.it@example.com");
 

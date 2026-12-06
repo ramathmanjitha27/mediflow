@@ -112,6 +112,22 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem JSON:
 }
 ```
 
+An unknown code, in the body or a query parameter, names the field and lists the accepted codes.
+Codes are case-sensitive, and the rejected value is never echoed back or logged.
+
+```json
+{
+  "status": 400,
+  "title": "Validation failed",
+  "detail": "One or more fields are invalid",
+  "errors": [{
+    "field": "gender",
+    "message": "must be one of male, female, other, unknown",
+    "allowedValues": ["male", "female", "other", "unknown"]
+  }]
+}
+```
+
 ## Try it with curl
 
 ```bash

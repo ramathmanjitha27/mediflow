@@ -176,6 +176,18 @@ class PatientControllerTest {
     }
 
     @Test
+    void createWithUnknownGenderReturns400NamingTheAllowedCodes() throws Exception {
+        mvc.perform(post("/api/patients").contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BODY.replace("\"female\"", "\"F\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("gender"))
+                .andExpect(jsonPath("$.errors[0].message").value("must be one of male, female, other, unknown"))
+                .andExpect(jsonPath("$.errors[0].allowedValues", hasSize(4)));
+
+        verifyNoInteractions(patientService);
+    }
+
+    @Test
     void deleteReturns204() throws Exception {
         mvc.perform(delete("/api/patients/1")).andExpect(status().isNoContent());
 
