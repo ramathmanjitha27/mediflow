@@ -9,8 +9,8 @@ frontend and AWS deployment.
 ## Tech stack
 
 - Java 21, Spring Boot 4.2 (Web MVC, Validation, Data JPA, Actuator), Maven wrapper
-- PostgreSQL 16 with Flyway migrations
-- JUnit 5 + MockMvc tests
+- PostgreSQL 17 with Flyway migrations
+- JUnit + MockMvc tests, Testcontainers for the database
 - FHIR-style field names and codes (`givenName`, `birthDate`, `"gender": "female"`, `"status": "booked"`)
 
 ## Getting started
@@ -21,25 +21,37 @@ frontend and AWS deployment.
   `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` first)
 - Docker (Docker Desktop, Colima or similar)
 
-### 1. Start PostgreSQL
-
-```bash
-docker run -d --name mediflow-db -p 5432:5432 \
-  -e POSTGRES_DB=mediflow -e POSTGRES_USER=mediflow -e POSTGRES_PASSWORD=mediflow \
-  postgres:16
-```
-
-Port 5432 must be free; stop any locally installed PostgreSQL first. Next time, just run
-`docker start mediflow-db`.
-
-### 2. Run the tests
+### 1. Run the tests
 
 ```bash
 cd api
 ./mvnw test
 ```
 
-The integration tests run against the database above (each test rolls back its changes).
+The integration tests start their own PostgreSQL 17 container with
+[Testcontainers](https://testcontainers.com), shared by all tests, so Docker must be running.
+Most tests roll back their changes; the concurrency tests clean up after themselves.
+
+With **Colima**, Testcontainers cannot find the Docker socket on its own. Add this to `~/.zshrc`:
+
+```bash
+export DOCKER_HOST="unix://${HOME}/.colima/default/docker.sock"
+export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+```
+
+For runs from an IDE, which does not read `~/.zshrc`, put
+`docker.host=unix:///Users/<you>/.colima/default/docker.sock` in `~/.testcontainers.properties`.
+
+### 2. Start PostgreSQL for the API
+
+```bash
+docker run -d --name mediflow-db -p 5432:5432 \
+  -e POSTGRES_DB=mediflow -e POSTGRES_USER=mediflow -e POSTGRES_PASSWORD=mediflow \
+  postgres:17
+```
+
+Port 5432 must be free; stop any locally installed PostgreSQL first. Next time, just run
+`docker start mediflow-db`.
 
 ### 3. Run the API
 

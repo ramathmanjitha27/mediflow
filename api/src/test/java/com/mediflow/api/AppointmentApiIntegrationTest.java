@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -38,13 +39,14 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Booking rules end to end against the local Postgres, including the V2 exclusion constraints.
+ * Booking rules end to end against the Testcontainers Postgres, including the V2 exclusion constraints.
  * Each test is rolled back. A test that triggers a database error does so as its last step,
  * because Postgres aborts the transaction afterwards.
  *
  * <p>Base slot: doctor A, tomorrow 10:00-10:30 UTC.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 @Transactional
 class AppointmentApiIntegrationTest {

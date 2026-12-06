@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -33,6 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * overwritten by a request that read the row before it changed.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class AppointmentConcurrencyIntegrationTest {
 
     @Autowired
@@ -70,7 +72,7 @@ class AppointmentConcurrencyIntegrationTest {
         doctor.setGivenName("Lock");
         doctor.setFamilyName("Doctor");
         doctor.setSpecialty("General Practice");
-        doctor.setEmail("lock.concurrency.it@example.com");
+        doctor.setEmail("lock.concurrency.it." + System.nanoTime() + "@example.com");
         doctorId = doctors.save(doctor).getId();
 
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
